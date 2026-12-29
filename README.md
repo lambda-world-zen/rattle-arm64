@@ -1,16 +1,27 @@
-# Rattle on arm64 Linux and Mac
+# Rattle on Apple silicon and arm64 Linux
 
-Anthropic's [Rattle](https://github.com/anthropics/rattle) builds programs for x86-64 Linux only. These are the
-scripts we used to build it for arm64 Linux and Apple-silicon Macs from the public fork
-[qubitpage/rattle-windows](https://github.com/qubitpage/rattle-windows), with our own upstream compiler and
-none of the fork's binaries, plus a fix to its translator (`deploy/rattle/arm64-translator.patch`).
+## Install on a Mac
 
-**Unofficial, and without a prover:** the arm64 kits compile and optimise but cannot check proofs; check proofs
-with the x86-64 kit. Their incremental mode currently emits Linux programs; a fix is in progress.
+On an Apple silicon Mac with Python 3, run this from the repository root.
 
-- Built kits, validators, the Mac prebuilt standard library and checksums: [the public bucket](https://huggingface.co/buckets/miguelemosreverte/mr-pinpin-archive/tree/rattle/3237c1496bb7566637d2bacf51c67d8c984d4e56) (`SHA256SUMS`, `BUILD.md`, `mac-v1/`).
-- `deploy/rattle/BUILD.md`: machines, toolchain versions, commands, time and cost.
-- `deploy/rattle/mac-cache/`: one-command install of the Mac compiler with prebuilt libraries (`install.sh`), and `rattle-mac`, a build helper that reuses them.
-- `check-kit.sh`, `check-validator.sh`: what each kit had to pass before it was published.
+```sh
+bash deploy/rattle/mac/install.sh
+```
 
-Apache-2.0, like Rattle.
+The [installer](deploy/rattle/mac/install.sh) creates `./rattle-mac-v2` with the compiler, validator, debug and optimized standard libraries, and the `rattle-mac` helper. It verifies each download and runs the folder-permission example. To compile your own program, run `./rattle-mac-v2/rattle-mac --app main.rt -o app`.
+
+[Mac v2 downloads](https://huggingface.co/buckets/miguelemosreverte/mr-pinpin-archive/tree/rattle/3237c1496bb7566637d2bacf51c67d8c984d4e56/mac-v2) · [SHA-256 checksums](https://huggingface.co/buckets/miguelemosreverte/mr-pinpin-archive/resolve/rattle/3237c1496bb7566637d2bacf51c67d8c984d4e56/mac-v2/SHA256SUMS) · [Build instructions and measurements](deploy/rattle/mac/BUILD.md)
+
+## What changed in Mac v2
+
+The original incremental linker wrote x86-64 Linux executables on a Mac. The [patch](deploy/rattle/mac/incremental-target.patch) keeps incremental compilation and uses the Mac linker to write a fresh executable after each edit. The [rebuild check](deploy/rattle/mac/check-incremental.sh) verifies the executable format and the result after three one-line edits in one compiler process. All three edits produced native arm64 programs on both the MacBook Air and Mac mini. The Air took 28–38 ms per edit in this example.
+
+The installer reuses the [original library package and helper](deploy/rattle/mac-cache/) and replaces the compiler. Use the installer above for the fixed version.
+
+## Port and limits
+
+These unofficial builds use [Anthropic’s Rattle](https://github.com/anthropics/rattle) and the [arm64 fork](https://github.com/qubitpage/rattle-windows) with our [translator patch](deploy/rattle/arm64-translator.patch). The arm64 compilers cannot generate proofs. The validator checks existing proofs. The Mac v2 checks cover the example above. The full upstream test suites have yet to run on this build.
+
+See the [original build notes](deploy/rattle/BUILD.md) and [compiler kits, validators and checksums](https://huggingface.co/buckets/miguelemosreverte/mr-pinpin-archive/tree/rattle/3237c1496bb7566637d2bacf51c67d8c984d4e56) for arm64 Linux and the original Mac build.
+
+[Apache License 2.0](LICENSE)
